@@ -1,0 +1,219 @@
+void test_reset_and_partial_write() {
+    int *ptrA;
+    size_t num_pages = 4;
+    size_t size = num_pages * 4096;
+    printf("\n--- Running: Reset and Partial Write Tracking ---\n");
+
+    cudaMallocManaged(&ptrA, size);
+
+    UVM_ENABLE_DIRTY_TRACKING_PARAMS enA = {(uint64_t)ptrA, size, 0};
+    ioctl(uvm_fd, UVM_ENABLE_DIRTY_TRACKING, &enA);
+
+    gpu_multi_page_write<<<1, 256>>>(ptrA, size/sizeof(int), 10);
+    cudaDeviceSynchronize();
+
+    UVM_RESET_DIRTY_TRACKING_PARAMS resetA = {(uint64_t)ptrA, size, 0};
+    ioctl(uvm_fd, UVM_RESET_DIRTY_TRACKING, &resetA);
+
+//    gpu_write_kernel<<<1, 1>>>(ptrA, 99);
+ //   cudaDeviceSynchronize();
+
+    int dirtyA = query_tracking(ptrA, size, NULL);
+
+    check("Array A partial write tracked (1 page)", dirtyA == 0);
+
+    cudaFree(ptrA);
+}
+
+
+[103740.159769] [CS614 Debug]  inside va_block enable: , enabled=0, bitmap=0000000000000000
+[103740.161636] uvm_parent_gpu_service_replayable_faults called
+[103740.162026] service_fault_batch is called
+[103740.162505] service_fault_batch_block is called
+[103740.162894] [CS614 Pathway] GPU Hardware Fault Detected! Dumping worker stack:
+[103740.163265] [CS614]:service_fault_batch_block_locked is called
+[103740.163670] [cs614] at fn check_fault_access_permissions inserted by pallav
+[103740.163985] [CS614]uvm_va_block_service_locked is called
+[103740.164400] [CS614] uvm_va_block_service_copy is called
+[103740.164827] [CS614]uvm_va_block_make_resident_finish is called
+[103740.165164] [CS614 Pathway] Mapping memory! Dumping the call stack:
+[103740.165621] [CS614 Pathway] Mapping memory! Dumping the call stack:
+[103740.165988] [CS614 Hook] svc_locked: proc=GPU region=[0,16)
+[103740.166435] [CS614 Hook]   page=0 access_type=2
+[103740.166827] [CS614 Hook]   -> marked page 0 dirty
+[103740.167174] [CS614 Hook]   page=1 access_type=0
+[103740.167552] [CS614 Hook]   page=2 access_type=0
+[103740.167946] [CS614 Hook]   page=3 access_type=0
+[103740.168321] [CS614 Hook]   page=4 access_type=0
+[103740.168708] [CS614 Hook]   page=5 access_type=0
+[103740.169025] [CS614 Hook]   page=6 access_type=0
+[103740.169405] [CS614 Hook]   page=7 access_type=0
+[103740.169757] [CS614 Hook]   page=8 access_type=0
+[103740.170050] [CS614 Hook]   page=9 access_type=0
+[103740.170426] [CS614 Hook]   page=10 access_type=0
+[103740.170745] [CS614 Hook]   page=11 access_type=0
+[103740.171020] [CS614 Hook]   page=12 access_type=0
+[103740.171337] [CS614 Hook]   page=13 access_type=0
+[103740.171690] [CS614 Hook]   page=14 access_type=0
+[103740.171966] [CS614 Hook]   page=15 access_type=0
+[103740.172727] [CS614 Debug]  inside va_block enable: , enabled=1, bitmap=ffff95551be64e80
+[103740.173611] BUG: kernel NULL pointer dereference, address: 0000000000000014
+[103740.173899] #PF: supervisor read access in kernel mode
+[103740.174219] #PF: error_code(0x0000) - not-present page
+[103740.174575] PGD 800000006127c067 P4D 800000006127c067 PUD 0 
+[103740.174823] Oops: 0000 [#4] PREEMPT SMP PTI
+[103740.175038] CPU: 0 PID: 591052 Comm: reset_error Tainted: P      D    O       6.1.4 #16
+[103740.175279] Hardware name: QEMU Standard PC (Q35 + ICH9, 2009), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
+[103740.175531] RIP: 0010:uvm_tracker_add_entry+0xd/0xb0 [nvidia_uvm]
+[103740.175807] Code: 01 00 00 00 48 83 c4 08 5b c3 cc cc cc cc 66 66 2e 0f 1f 84 00 00 00 00 00 0f 1f 40 00 55 48 89 f8 48 89 e5 41 54 49 89 f4 53 <83> 7f 14 01 48 89 fb 74 03 48 8b 07 8b 53 10 48 c1 e2 04 48 01 c2
+[103740.176315] RSP: 0018:ffff978f8108ba90 EFLAGS: 00010246
+[103740.176586] RAX: 0000000000000000 RBX: ffff955531f2aad0 RCX: 0000000000000200
+[103740.176830] RDX: ffff955531f2ab78 RSI: ffff978f8108bab0 RDI: 0000000000000000
+[103740.177070] RBP: ffff978f8108baa0 R08: 0000000000000008 R09: 0000000000000000
+[103740.177357] R10: 0000000000000007 R11: 0000000000000008 R12: ffff978f8108bab0
+[103740.177645] R13: ffff955607520000 R14: ffff955531f2ab78 R15: 0000000000000001
+[103740.177890] FS:  00007fed2406e000(0000) GS:ffff95563bc00000(0000) knlGS:0000000000000000
+[103740.178173] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[103740.178507] CR2: 0000000000000014 CR3: 00000001068d2006 CR4: 0000000000370ef0
+[103740.178754] DR0: 0000000000000000 DR1: 0000000000000000 DR2: 0000000000000000
+[103740.178997] DR3: 0000000000000000 DR6: 00000000fffe0ff0 DR7: 0000000000000400
+[103740.179286] Call Trace:
+[103740.179570]  <TASK>
+[103740.179826]  uvm_tracker_add_push_safe+0x32/0xc0 [nvidia_uvm]
+[103740.180145]  uvm_va_block_revoke_prot+0x571/0x640 [nvidia_uvm]
+[103740.180516]  ? irq_work_queue+0x39/0x50
+[103740.180789]  ? __wake_up_klogd.part.0+0x51/0x80
+[103740.181062]  ? vprintk_emit+0xb2/0x210
+[103740.181380]  ? __cond_resched+0x17/0x30
+[103740.181676]  uvm_va_block_enable_dirty_tracking+0x116/0x145 [nvidia_uvm]
+[103740.181966]  uvm_va_space_reset_dirty_tracking+0x115/0x1c0 [nvidia_uvm]
+[103740.182287]  uvm_api_reset_dirty_tracking+0x4c/0x60 [nvidia_uvm]
+[103740.182606]  uvm_ioctl+0x909/0x19e0 [nvidia_uvm]
+[103740.182883]  ? avc_has_extended_perms+0x1ee/0x470
+[103740.183145]  ? __update_load_avg_cfs_rq+0x1f9/0x270
+[103740.183435]  ? update_load_avg+0x5f/0x610
+[103740.183722]  ? perf_event_task_tick+0x66/0x330
+[103740.183991]  ? nohz_balance_exit_idle+0x9/0x80
+[103740.184284]  ? trigger_load_balance+0x5c/0x340
+[103740.184583]  ? preempt_count_add+0x6b/0xa0
+[103740.184861]  ? _raw_spin_lock_irqsave+0x14/0x50
+[103740.185143]  uvm_unlocked_ioctl+0x2c/0x60 [nvidia_uvm]
+[103740.185500]  uvm_unlocked_ioctl_entry+0x88/0xb0 [nvidia_uvm]
+[103740.185837]  __x64_sys_ioctl+0x86/0xc0
+[103740.186157]  do_syscall_64+0x55/0xb0
+[103740.186498]  entry_SYSCALL_64_after_hwframe+0x63/0xcd
+[103740.186795] RIP: 0033:0x7fed242d65cb
+[103740.187092] Code: 0f 1e fa 48 8b 05 c5 78 0d 00 64 c7 00 26 00 00 00 48 c7 c0 ff ff ff ff c3 66 0f 1f 44 00 00 f3 0f 1e fa b8 10 00 00 00 0f 05 <48> 3d 01 f0 ff ff 73 01 c3 48 8b 0d 95 78 0d 00 f7 d8 64 89 01 48
+[103740.187769] RSP: 002b:00007fff535c4a98 EFLAGS: 00000202 ORIG_RAX: 0000000000000010
+[103740.188076] RAX: ffffffffffffffda RBX: 000055b39bfbfc10 RCX: 00007fed242d65cb
+[103740.188412] RDX: 00007fff535c4af0 RSI: 0000000000000053 RDI: 0000000000000009
+[103740.188739] RBP: 00007fff535c4b10 R08: 0000000000000000 R09: 0000000000000005
+[103740.189042] R10: 0000000000a807d8 R11: 0000000000000202 R12: 000055b39bf3fae0
+[103740.189397] R13: 00007fff535c4c40 R14: 0000000000000000 R15: 0000000000000000
+[103740.189745]  </TASK>
+[103740.190038] Modules linked in: nvidia_uvm(PO) nvidia(PO) [last unloaded: nvidia(PO)]
+[103740.190456] CR2: 0000000000000014
+[103740.190759] ---[ end trace 0000000000000000 ]---
+[103740.191036] RIP: 0010:uvm_tracker_add_entry+0xd/0xb0 [nvidia_uvm]
+[103740.191375] Code: 01 00 00 00 48 83 c4 08 5b c3 cc cc cc cc 66 66 2e 0f 1f 84 00 00 00 00 00 0f 1f 40 00 55 48 89 f8 48 89 e5 41 54 49 89 f4 53 <83> 7f 14 01 48 89 fb 74 03 48 8b 07 8b 53 10 48 c1 e2 04 48 01 c2
+[103740.191997] RSP: 0018:ffff978f8390fa90 EFLAGS: 00010246
+[103740.192322] RAX: 0000000000000000 RBX: ffff9554c6ee0358 RCX: 0000000000000200
+[103740.192650] RDX: ffff9554c6ee0400 RSI: ffff978f8390fab0 RDI: 0000000000000000
+[103740.192972] RBP: ffff978f8390faa0 R08: 0000000000000008 R09: 0000000000000000
+[103740.193346] R10: 0000000000000007 R11: 0000000000000008 R12: ffff978f8390fab0
+[103740.193690] R13: ffff955607520000 R14: ffff9554c6ee0400 R15: 0000000000000001
+[103740.193983] FS:  00007fed2406e000(0000) GS:ffff95563bc00000(0000) knlGS:0000000000000000
+[103740.194336] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[103740.194678] CR2: 0000000000000014 CR3: 00000001068d2006 CR4: 0000000000370ef0
+[103740.194983] DR0: 0000000000000000 DR1: 0000000000000000 DR2: 0000000000000000
+[103740.195313] DR3: 0000000000000000 DR6: 00000000fffe0ff0 DR7: 0000000000000400
+
+
+what is the problem
+
+
+
+
+The problem is that during `RESET`, your code is calling `uvm_va_block_revoke_prot(..., out_tracker = NULL)` on a block that now has GPU mappings, and the GPU revoke path does not tolerate `NULL`.
+
+The key evidence is in the crash stack:
+
+- `uvm_va_space_reset_dirty_tracking`
+- `uvm_va_block_enable_dirty_tracking`
+- `uvm_va_block_revoke_prot`
+- `uvm_tracker_add_push_safe`
+- `uvm_tracker_add_entry`
+- `RDI: 0000000000000000`
+
+That last part means a null pointer was passed as the tracker.
+
+### Why it happens only on reset
+On the first `ENABLE`, the pages likely have no GPU mapping yet, so this part in `uvm_va_block_enable_dirty_tracking()` is harmless:
+
+```c
+status = uvm_va_block_revoke_prot(block,
+                                  block_context,
+                                  proc_id,
+                                  block_region,
+                                  NULL,
+                                  UVM_PROT_READ_WRITE,
+                                  NULL);
+```
+
+But after your GPU write, the block is mapped on the GPU. Then `RESET` calls `uvm_va_block_enable_dirty_tracking()` again, which iterates mapped GPUs and calls `uvm_va_block_revoke_prot(...)` with `out_tracker == NULL`.
+
+In the GPU revoke path, `uvm_va_block_revoke_prot()` eventually does:
+
+```c
+return uvm_tracker_add_push_safe(out_tracker, &push);
+```
+
+and since `out_tracker` is `NULL`, it crashes.
+
+### Root cause
+`uvm_va_block_enable_dirty_tracking()` assumes it can revoke protections without tracking the resulting GPU pushes, but GPU revocation needs a valid tracker.
+
+### Fix
+Pass a real tracker, not `NULL`.
+
+The simplest safe fix is to use the block tracker:
+
+```c
+status = uvm_va_block_revoke_prot(block,
+                                  block_context,
+                                  proc_id,
+                                  block_region,
+                                  NULL,
+                                  UVM_PROT_READ_WRITE_ATOMIC,
+                                  &block->tracker);
+```
+
+and similarly for the other revoke calls, including CPU if you want consistency.
+
+So in `uvm_va_block_enable_dirty_tracking()`, change all `NULL` `out_tracker` arguments in `uvm_va_block_revoke_prot()` to:
+
+```c
+&block->tracker
+```
+
+### Better pattern
+A slightly cleaner pattern is:
+
+1. Create a local tracker.
+2. Pass `&local_tracker` to all revoke calls.
+3. Merge it into `block->tracker` at the end.
+
+But for now, `&block->tracker` is the most direct fix.
+
+### One more thing
+Your `RESET` path is reusing `uvm_va_block_enable_dirty_tracking()` to:
+- clear bitmap
+- re-revoke write permissions
+
+That’s reasonable for now, but it means reset is not a lightweight bitmap reset; it also performs GPU/CPU permission changes again. So this tracker issue is expected there.
+
+So the immediate answer is:
+
+- The crash is caused by `out_tracker == NULL` in GPU revoke during reset.
+- It happens after the block has GPU mappings.
+- Fix by passing a valid tracker, ideally `&block->tracker`.

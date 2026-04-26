@@ -1,0 +1,140 @@
+NV_STATUS uvm_va_space_enable_dirty_tracking(uvm_va_space_t *va_space,
+                                             NvU64 base,
+                                             NvU64 length)
+{
+    uvm_va_range_t *va_range;
+    uvm_va_block_t *va_block;
+    uvm_va_block_context_t *block_context;
+    NV_STATUS status = NV_OK;
+    NvU64 end = base + length;
+
+    // Allocate a block context (used by revoke_prot internally)
+    block_context = uvm_va_block_context_alloc(NULL);
+    if (!block_context)
+        return NV_ERR_NO_MEMORY;
+
+    // Lock the va_space — prevents ranges from being created/destroyed
+    // while we iterate
+    uvm_va_space_down_write(va_space);
+
+    // Walk all VA ranges that overlap [base, end)
+    uvm_for_each_va_range_in(va_range, va_space, base, end) {
+
+        // Skip non-managed ranges (e.g., external mappings)
+        if (va_range->type != UVM_VA_RANGE_TYPE_MANAGED)
+            continue;
+
+        // For each block in this range that overlaps our region
+        // FIX: Added 'uvm_' prefix to the macro
+        uvm_for_each_va_block_in_va_range(va_range, va_block) {
+            NvU64 block_start = uvm_va_block_start(va_block);
+            NvU64 block_end   = uvm_va_block_end(va_block) + 1;
+
+            // Skip blocks entirely outside our requested range
+            if (block_start >= end || block_end <= base)
+                continue;
+
+            // Lock the individual block
+            uvm_mutex_lock(&va_block->lock);
+
+            // Do the real work for this block
+            status = uvm_va_block_enable_dirty_tracking(va_block,
+                                                        block_context);
+
+            uvm_mutex_unlock(&va_block->lock);
+
+            if (status != NV_OK)
+                goto out;
+        }
+    }
+
+out:
+    uvm_va_space_up_write(va_space);
+    uvm_va_block_context_free(block_context);
+    return status;
+}
+
+
+
+
+NV_STATUS uvm_va_block_enable_dirty_tracking(uvm_va_block_t *block,
+                                             uvm_va_block_context_t *block_context)
+{
+    NV_STATUS status;
+    uvm_va_block_region_t block_region = uvm_va_block_region_from_block(block);
+    uvm_processor_id_t proc_id;
+    NvU32 num_pages;
+
+    uvm_assert_mutex_locked(&block->lock);
+
+    num_pages = uvm_va_block_num_pages(block);
+
+    // Step 1: Allocate and initialize the dirty bitmap
+    if (block->dirty_tracking.bitmap == NULL) {
+        status = uvm_dirty_tracking_init(&block->dirty_tracking, num_pages);
+        if (status != NV_OK)
+            return status;
+    }
+
+    // Step 2: Enable tracking (clears bitmap to all zeros)
+    status = uvm_dirty_tracking_enable(&block->dirty_tracking);
+    if (status != NV_OK)
+        return status;
+
+    // Step 3: Revoke CPU write permissions
+    //   Any page the CPU currently has mapped as RW or RW_ATOMIC
+    //   gets downgraded to RO. This forces future CPU writes to fault.
+    status = uvm_va_block_revoke_prot(block,
+                                      block_context,
+                                      UVM_ID_CPU,
+                                      block_region,
+                                      NULL,           // all pages
+                                      UVM_PROT_READ_WRITE_ATOMIC,
+                                      NULL);
+    if (status != NV_OK)
+        goto error;
+
+    status = uvm_va_block_revoke_prot(block,
+                                      block_context,
+                                      UVM_ID_CPU,
+                                      block_region,
+                                      NULL,
+                                      UVM_PROT_READ_WRITE,
+                                      NULL);
+    if (status != NV_OK)
+        goto error;
+
+    // Step 4: Revoke GPU write permissions for every mapped GPU
+    //   block->mapped is a bitmask of all processors that have
+    //   any mapping to pages in this block
+    for_each_id_in_mask(proc_id, &block->mapped) {
+        if (UVM_ID_IS_CPU(proc_id))
+            continue;  // Already handled above
+
+        status = uvm_va_block_revoke_prot(block,
+                                          block_context,
+                                          proc_id,
+                                          block_region,
+                                          NULL,
+                                          UVM_PROT_READ_WRITE_ATOMIC,
+                                          NULL);
+        if (status != NV_OK)
+            goto error;
+
+        status = uvm_va_block_revoke_prot(block,
+                                          block_context,
+                                          proc_id,
+                                          block_region,
+                                          NULL,
+                                          UVM_PROT_READ_WRITE,
+                                          NULL);
+        if (status != NV_OK)
+            goto error;
+    }
+
+    return NV_OK;
+
+error:
+    uvm_dirty_tracking_disable(&block->dirty_tracking);
+    return status;
+}

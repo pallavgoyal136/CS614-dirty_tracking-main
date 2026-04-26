@@ -1,0 +1,4 @@
+build/
+results/
+scripts/__pycache__/
+*.pyc

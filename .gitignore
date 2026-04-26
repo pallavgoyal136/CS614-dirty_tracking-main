@@ -1,0 +1,15 @@
+*.o
+*.o.cmd
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+.*.cmd
+.*.flags
+modules.order
+Module.symvers
+.tmp_versions/
+*.a
+*.out
+*.Kbuild
+

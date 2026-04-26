@@ -1,0 +1,645 @@
+Building base and tracked targets...
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -o int_set_uvm.out        int_set_uvm.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -o int_set_nonUvm.out     int_set_nonUvm.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -o vector_add.out         vector_add.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -o vector_mul.out         vector_mul.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -o cpu_init.out           cpu_init.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -o gpu_read.out           gpu_read.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -o random_acc.out         random_acc.cu &
+make -C stream
+make[1]: Entering directory '/home/cs614/data/NVIDIA-Linux-x86_64-575.51.03/kernel/nvidia-uvm/cuda-oversubscribed-benchmarks-main/synthetic_benchmarks/stream'
+make[1]: 'cuda-stream' is up to date.
+make[1]: Leaving directory '/home/cs614/data/NVIDIA-Linux-x86_64-575.51.03/kernel/nvidia-uvm/cuda-oversubscribed-benchmarks-main/synthetic_benchmarks/stream'
+sleep 2
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -I../../testing -o cpu_init_track.out    cpu_init_track.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -I../../testing -o int_set_uvm_track.out int_set_uvm_track.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -I../../testing -o vector_add_track.out  vector_add_track.cu &
+nvcc -O3 -Wno-deprecated-gpu-targets -gencode arch=compute_61,code=sm_61 -I../../testing -o vector_mul_track.out  vector_mul_track.cu &
+sleep 2
+
+Benchmark comparison started: Sunday 26 April 2026 01:38:23 PM IST
+Host: cs614-kernelvm
+
+
+========================================================================
+BENCHMARK: cpu_init
+========================================================================
+Measures CPU-side UVM page fault cost when initializing managed memory.
+Tracked version adds dirty-page count after initialization.
+
+>> SIZE: 64 MB
+
+--- cpu_init (original)  64MB ---
+CMD: ./cpu_init.out -mb 64
+cpu_init.cu: driver init: 0.457 s
+# unsigned cpu_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7fb98a000000	(buffer #1)
+cpu_init.cu: init 67 MB | CPU: 0.043 s
+
+--- cpu_init (tracked)   64MB ---
+CMD: ./cpu_init_track.out -mb 64
+cpu_init_track.cu: driver init: 0.420 s
+# unsigned cpu_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f5abe000000	(buffer #1)
+cpu_init_track.cu: init 67 MB | CPU: 0.139 s
+[uvm_dt] after CPU init / cpu_arr dirty=16384 / 16384 pages (100.00%)
+
+--- cpu_init (original)  64MB stride-4k ---
+CMD: ./cpu_init.out -mb 64 -stride-4k
+cpu_init.cu: driver init: 0.421 s
+# unsigned cpu_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f0246000000	(buffer #1)
+cpu_init.cu: init 67 MB | CPU: 0.024 s
+
+--- cpu_init (tracked)   64MB stride-4k ---
+CMD: ./cpu_init_track.out -mb 64 -stride-4k
+cpu_init_track.cu: driver init: 0.433 s
+# unsigned cpu_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f8852000000	(buffer #1)
+cpu_init_track.cu: init 67 MB | CPU: 0.132 s
+[uvm_dt] after CPU init / cpu_arr dirty=16384 / 16384 pages (100.00%)
+
+>> SIZE: 128 MB
+
+--- cpu_init (original)  128MB ---
+CMD: ./cpu_init.out -mb 128
+cpu_init.cu: driver init: 0.434 s
+# unsigned cpu_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f2420000000	(buffer #1)
+cpu_init.cu: init 134 MB | CPU: 0.076 s
+
+--- cpu_init (tracked)   128MB ---
+CMD: ./cpu_init_track.out -mb 128
+cpu_init_track.cu: driver init: 0.419 s
+# unsigned cpu_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7fc340000000	(buffer #1)
+cpu_init_track.cu: init 134 MB | CPU: 0.280 s
+[uvm_dt] after CPU init / cpu_arr dirty=32768 / 32768 pages (100.00%)
+
+--- cpu_init (original)  128MB stride-4k ---
+CMD: ./cpu_init.out -mb 128 -stride-4k
+cpu_init.cu: driver init: 0.422 s
+# unsigned cpu_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7ff88a000000	(buffer #1)
+cpu_init.cu: init 134 MB | CPU: 0.047 s
+
+--- cpu_init (tracked)   128MB stride-4k ---
+CMD: ./cpu_init_track.out -mb 128 -stride-4k
+cpu_init_track.cu: driver init: 0.421 s
+# unsigned cpu_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7fdc54000000	(buffer #1)
+cpu_init_track.cu: init 134 MB | CPU: 0.255 s
+[uvm_dt] after CPU init / cpu_arr dirty=32768 / 32768 pages (100.00%)
+
+--- cpu_init (original)  128MB stride-2m ---
+CMD: ./cpu_init.out -mb 128 -stride-2m
+cpu_init.cu: driver init: 0.426 s
+# unsigned cpu_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7fb938000000	(buffer #1)
+cpu_init.cu: init 134 MB | CPU: 0.028 s
+
+--- cpu_init (tracked)   128MB stride-2m ---
+CMD: ./cpu_init_track.out -mb 128 -stride-2m
+cpu_init_track.cu: driver init: 0.420 s
+# unsigned cpu_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f83fc000000	(buffer #1)
+cpu_init_track.cu: init 134 MB | CPU: 0.028 s
+[uvm_dt] after CPU init / cpu_arr dirty=64 / 32768 pages (0.20%)
+
+>> SIZE: 256 MB
+
+--- cpu_init (original)  256MB ---
+CMD: ./cpu_init.out -mb 256
+cpu_init.cu: driver init: 0.427 s
+# unsigned cpu_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f24d4000000	(buffer #1)
+cpu_init.cu: init 268 MB | CPU: 0.155 s
+
+--- cpu_init (tracked)   256MB ---
+CMD: ./cpu_init_track.out -mb 256
+cpu_init_track.cu: driver init: 0.417 s
+# unsigned cpu_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f8e6a000000	(buffer #1)
+cpu_init_track.cu: init 268 MB | CPU: 0.604 s
+[uvm_dt] after CPU init / cpu_arr dirty=65536 / 65536 pages (100.00%)
+
+--- cpu_init (original)  256MB stride-4k ---
+CMD: ./cpu_init.out -mb 256 -stride-4k
+cpu_init.cu: driver init: 0.457 s
+# unsigned cpu_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f871e000000	(buffer #1)
+cpu_init.cu: init 268 MB | CPU: 0.117 s
+
+--- cpu_init (tracked)   256MB stride-4k ---
+CMD: ./cpu_init_track.out -mb 256 -stride-4k
+cpu_init_track.cu: driver init: 0.456 s
+# unsigned cpu_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7fb358000000	(buffer #1)
+cpu_init_track.cu: init 268 MB | CPU: 0.498 s
+[uvm_dt] after CPU init / cpu_arr dirty=65536 / 65536 pages (100.00%)
+
+--- cpu_init (original)  256MB stride-2m ---
+CMD: ./cpu_init.out -mb 256 -stride-2m
+cpu_init.cu: driver init: 0.419 s
+# unsigned cpu_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7fc65e000000	(buffer #1)
+cpu_init.cu: init 268 MB | CPU: 0.064 s
+
+--- cpu_init (tracked)   256MB stride-2m ---
+CMD: ./cpu_init_track.out -mb 256 -stride-2m
+cpu_init_track.cu: driver init: 0.426 s
+# unsigned cpu_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7fb954000000	(buffer #1)
+cpu_init_track.cu: init 268 MB | CPU: 0.066 s
+[uvm_dt] after CPU init / cpu_arr dirty=128 / 65536 pages (0.20%)
+
+>> SIZE: 512 MB
+
+--- cpu_init (original)  512MB ---
+CMD: ./cpu_init.out -mb 512
+cpu_init.cu: driver init: 0.434 s
+# unsigned cpu_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f623e000000	(buffer #1)
+cpu_init.cu: init 536 MB | CPU: 0.346 s
+
+--- cpu_init (tracked)   512MB ---
+CMD: ./cpu_init_track.out -mb 512
+cpu_init_track.cu: driver init: 0.422 s
+# unsigned cpu_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f059a000000	(buffer #1)
+cpu_init_track.cu: init 536 MB | CPU: 1.139 s
+[uvm_dt] after CPU init / cpu_arr dirty=131072 / 131072 pages (100.00%)
+
+--- cpu_init (original)  512MB stride-4k ---
+CMD: ./cpu_init.out -mb 512 -stride-4k
+cpu_init.cu: driver init: 0.426 s
+# unsigned cpu_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7fb77a000000	(buffer #1)
+cpu_init.cu: init 536 MB | CPU: 0.190 s
+
+--- cpu_init (tracked)   512MB stride-4k ---
+CMD: ./cpu_init_track.out -mb 512 -stride-4k
+cpu_init_track.cu: driver init: 0.425 s
+# unsigned cpu_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f6ad8000000	(buffer #1)
+cpu_init_track.cu: init 536 MB | CPU: 0.997 s
+[uvm_dt] after CPU init / cpu_arr dirty=131072 / 131072 pages (100.00%)
+
+--- cpu_init (original)  512MB stride-2m ---
+CMD: ./cpu_init.out -mb 512 -stride-2m
+cpu_init.cu: driver init: 0.461 s
+# unsigned cpu_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f1804000000	(buffer #1)
+cpu_init.cu: init 536 MB | CPU: 0.111 s
+
+--- cpu_init (tracked)   512MB stride-2m ---
+CMD: ./cpu_init_track.out -mb 512 -stride-2m
+cpu_init_track.cu: driver init: 0.430 s
+# unsigned cpu_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f6b3e000000	(buffer #1)
+cpu_init_track.cu: init 536 MB | CPU: 0.116 s
+[uvm_dt] after CPU init / cpu_arr dirty=256 / 131072 pages (0.20%)
+
+>> SIZE: 1024 MB
+
+--- cpu_init (original)  1024MB ---
+CMD: ./cpu_init.out -mb 1024
+cpu_init.cu: driver init: 0.452 s
+# unsigned cpu_arr[268435456] = cudaMallocManaged(1024 MiB) at 0x7efcd4000000	(buffer #1)
+cpu_init.cu: init 1073 MB | CPU: 0.820 s
+
+--- cpu_init (tracked)   1024MB ---
+CMD: ./cpu_init_track.out -mb 1024
+cpu_init_track.cu: driver init: 0.430 s
+# unsigned cpu_arr[268435456] = cudaMallocManaged(1024 MiB) at 0x7f151a000000	(buffer #1)
+cpu_init_track.cu: init 1073 MB | CPU: 2.321 s
+[uvm_dt] after CPU init / cpu_arr dirty=262144 / 262144 pages (100.00%)
+
+--- cpu_init (original)  1024MB stride-4k ---
+CMD: ./cpu_init.out -mb 1024 -stride-4k
+cpu_init.cu: driver init: 0.431 s
+# unsigned cpu_arr[268435456] = cudaMallocManaged(1024 MiB) at 0x7fde2a000000	(buffer #1)
+cpu_init.cu: init 1073 MB | CPU: 0.383 s
+
+--- cpu_init (tracked)   1024MB stride-4k ---
+CMD: ./cpu_init_track.out -mb 1024 -stride-4k
+cpu_init_track.cu: driver init: 0.425 s
+# unsigned cpu_arr[268435456] = cudaMallocManaged(1024 MiB) at 0x7fbc7a000000	(buffer #1)
+cpu_init_track.cu: init 1073 MB | CPU: 1.943 s
+[uvm_dt] after CPU init / cpu_arr dirty=262144 / 262144 pages (100.00%)
+
+--- cpu_init (original)  1024MB stride-2m ---
+CMD: ./cpu_init.out -mb 1024 -stride-2m
+cpu_init.cu: driver init: 0.416 s
+# unsigned cpu_arr[268435456] = cudaMallocManaged(1024 MiB) at 0x7f7d92000000	(buffer #1)
+cpu_init.cu: init 1073 MB | CPU: 0.218 s
+
+--- cpu_init (tracked)   1024MB stride-2m ---
+CMD: ./cpu_init_track.out -mb 1024 -stride-2m
+cpu_init_track.cu: driver init: 0.417 s
+# unsigned cpu_arr[268435456] = cudaMallocManaged(1024 MiB) at 0x7f0cb6000000	(buffer #1)
+cpu_init_track.cu: init 1073 MB | CPU: 0.217 s
+[uvm_dt] after CPU init / cpu_arr dirty=512 / 262144 pages (0.20%)
+
+========================================================================
+BENCHMARK: int_set_uvm
+========================================================================
+GPU writes into managed memory at various strides.
+Tracked version reports dirty pages seen by kernel after GPU write.
+
+>> SIZE: 64 MB  (4-byte stride)
+
+--- int_set_uvm (original)  64MB ---
+CMD: ./int_set_uvm.out -mb 64
+Truncated arr_len to 16777216 to align with thread block size
+# int d_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f5de2000000	(buffer #1)
+# completed iteration 1: 0.017 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   64MB ---
+CMD: ./int_set_uvm_track.out -mb 64
+Truncated arr_len to 16777216 to align with thread block size
+# int d_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f6cde000000	(buffer #1)
+# completed iteration 1: 0.097 s
+[uvm_dt] after kernel / d_arr     dirty=16384 / 16384 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 64 MB  (4k stride)
+
+--- int_set_uvm (original)  64MB stride-4k ---
+CMD: ./int_set_uvm.out -mb 64 -stride-4k
+Truncated arr_len to 16777216 to align with thread block size
+# int d_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f3492000000	(buffer #1)
+# completed iteration 1: 0.007 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   64MB stride-4k ---
+CMD: ./int_set_uvm_track.out -mb 64 -stride-4k
+Truncated arr_len to 16777216 to align with thread block size
+# int d_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7ffa28000000	(buffer #1)
+# completed iteration 1: 0.081 s
+[uvm_dt] after kernel / d_arr     dirty=16384 / 16384 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 64 MB  (cpu-init-first, 4-byte stride)
+
+--- int_set_uvm (original)  64MB cpu-init ---
+CMD: ./int_set_uvm.out -mb 64 -cpu-init-first
+Truncated arr_len to 16777216 to align with thread block size
+# int d_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f3b1e000000	(buffer #1)
+# CPU init: 0.026 s
+# completed iteration 1: 0.023 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   64MB cpu-init ---
+CMD: ./int_set_uvm_track.out -mb 64 -cpu-init-first
+Truncated arr_len to 16777216 to align with thread block size
+# int d_arr[16777216] = cudaMallocManaged(64 MiB) at 0x7f2518000000	(buffer #1)
+# CPU init: 0.127 s
+[uvm_dt] after CPU init / d_arr   dirty=16384 / 16384 pages (100.00%)
+# completed iteration 1: 0.113 s
+[uvm_dt] after kernel / d_arr     dirty=16384 / 16384 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 128 MB  (4-byte stride)
+
+--- int_set_uvm (original)  128MB ---
+CMD: ./int_set_uvm.out -mb 128
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7fbd36000000	(buffer #1)
+# completed iteration 1: 0.030 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   128MB ---
+CMD: ./int_set_uvm_track.out -mb 128
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f72ec000000	(buffer #1)
+# completed iteration 1: 0.210 s
+[uvm_dt] after kernel / d_arr     dirty=32768 / 32768 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 128 MB  (4k stride)
+
+--- int_set_uvm (original)  128MB stride-4k ---
+CMD: ./int_set_uvm.out -mb 128 -stride-4k
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f974e000000	(buffer #1)
+# completed iteration 1: 0.020 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   128MB stride-4k ---
+CMD: ./int_set_uvm_track.out -mb 128 -stride-4k
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f4772000000	(buffer #1)
+# completed iteration 1: 0.139 s
+[uvm_dt] after kernel / d_arr     dirty=32768 / 32768 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 128 MB  (2M stride)
+
+--- int_set_uvm (original)  128MB stride-2m ---
+CMD: ./int_set_uvm.out -mb 128 -stride-2m
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f3c32000000	(buffer #1)
+# completed iteration 1: 0.002 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   128MB stride-2m ---
+CMD: ./int_set_uvm_track.out -mb 128 -stride-2m
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f0196000000	(buffer #1)
+# completed iteration 1: 0.002 s
+[uvm_dt] after kernel / d_arr     dirty=64 / 32768 pages (0.20%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 128 MB  (cpu-init-first, 4-byte stride)
+
+--- int_set_uvm (original)  128MB cpu-init ---
+CMD: ./int_set_uvm.out -mb 128 -cpu-init-first
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f8e9e000000	(buffer #1)
+# CPU init: 0.053 s
+# completed iteration 1: 0.048 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   128MB cpu-init ---
+CMD: ./int_set_uvm_track.out -mb 128 -cpu-init-first
+Truncated arr_len to 33554432 to align with thread block size
+# int d_arr[33554432] = cudaMallocManaged(128 MiB) at 0x7f55e2000000	(buffer #1)
+# CPU init: 0.247 s
+[uvm_dt] after CPU init / d_arr   dirty=32768 / 32768 pages (100.00%)
+# completed iteration 1: 0.209 s
+[uvm_dt] after kernel / d_arr     dirty=32768 / 32768 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 256 MB  (4-byte stride)
+
+--- int_set_uvm (original)  256MB ---
+CMD: ./int_set_uvm.out -mb 256
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7efd4a000000	(buffer #1)
+# completed iteration 1: 0.047 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   256MB ---
+CMD: ./int_set_uvm_track.out -mb 256
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f3040000000	(buffer #1)
+# completed iteration 1: 0.369 s
+[uvm_dt] after kernel / d_arr     dirty=65536 / 65536 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 256 MB  (4k stride)
+
+--- int_set_uvm (original)  256MB stride-4k ---
+CMD: ./int_set_uvm.out -mb 256 -stride-4k
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f77d4000000	(buffer #1)
+# completed iteration 1: 0.035 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   256MB stride-4k ---
+CMD: ./int_set_uvm_track.out -mb 256 -stride-4k
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f1162000000	(buffer #1)
+# completed iteration 1: 0.308 s
+[uvm_dt] after kernel / d_arr     dirty=65536 / 65536 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 256 MB  (2M stride)
+
+--- int_set_uvm (original)  256MB stride-2m ---
+CMD: ./int_set_uvm.out -mb 256 -stride-2m
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7fe880000000	(buffer #1)
+# completed iteration 1: 0.002 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   256MB stride-2m ---
+CMD: ./int_set_uvm_track.out -mb 256 -stride-2m
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7fcf18000000	(buffer #1)
+# completed iteration 1: 0.003 s
+[uvm_dt] after kernel / d_arr     dirty=128 / 65536 pages (0.20%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 256 MB  (cpu-init-first, 4-byte stride)
+
+--- int_set_uvm (original)  256MB cpu-init ---
+CMD: ./int_set_uvm.out -mb 256 -cpu-init-first
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f26ac000000	(buffer #1)
+# CPU init: 0.130 s
+# completed iteration 1: 0.091 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   256MB cpu-init ---
+CMD: ./int_set_uvm_track.out -mb 256 -cpu-init-first
+Truncated arr_len to 67108864 to align with thread block size
+# int d_arr[67108864] = cudaMallocManaged(256 MiB) at 0x7f5e46000000	(buffer #1)
+# CPU init: 0.550 s
+[uvm_dt] after CPU init / d_arr   dirty=65536 / 65536 pages (100.00%)
+# completed iteration 1: 0.442 s
+[uvm_dt] after kernel / d_arr     dirty=65536 / 65536 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 512 MB  (4-byte stride)
+
+--- int_set_uvm (original)  512MB ---
+CMD: ./int_set_uvm.out -mb 512
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f003c000000	(buffer #1)
+# completed iteration 1: 0.090 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   512MB ---
+CMD: ./int_set_uvm_track.out -mb 512
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f8fae000000	(buffer #1)
+# completed iteration 1: 0.757 s
+[uvm_dt] after kernel / d_arr     dirty=131072 / 131072 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 512 MB  (4k stride)
+
+--- int_set_uvm (original)  512MB stride-4k ---
+CMD: ./int_set_uvm.out -mb 512 -stride-4k
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7fea50000000	(buffer #1)
+# completed iteration 1: 0.057 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   512MB stride-4k ---
+CMD: ./int_set_uvm_track.out -mb 512 -stride-4k
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f5fbc000000	(buffer #1)
+# completed iteration 1: 0.573 s
+[uvm_dt] after kernel / d_arr     dirty=131072 / 131072 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 512 MB  (2M stride)
+
+--- int_set_uvm (original)  512MB stride-2m ---
+CMD: ./int_set_uvm.out -mb 512 -stride-2m
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f1d58000000	(buffer #1)
+# completed iteration 1: 0.004 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   512MB stride-2m ---
+CMD: ./int_set_uvm_track.out -mb 512 -stride-2m
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f70f2000000	(buffer #1)
+# completed iteration 1: 0.005 s
+[uvm_dt] after kernel / d_arr     dirty=256 / 131072 pages (0.20%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+>> SIZE: 512 MB  (cpu-init-first, 4-byte stride)
+
+--- int_set_uvm (original)  512MB cpu-init ---
+CMD: ./int_set_uvm.out -mb 512 -cpu-init-first
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f45d8000000	(buffer #1)
+# CPU init: 0.235 s
+# completed iteration 1: 0.172 s
+**** SKIPPING COMPARISON. EXITING. ****
+
+--- int_set_uvm (tracked)   512MB cpu-init ---
+CMD: ./int_set_uvm_track.out -mb 512 -cpu-init-first
+Truncated arr_len to 134217728 to align with thread block size
+# int d_arr[134217728] = cudaMallocManaged(512 MiB) at 0x7f4a36000000	(buffer #1)
+# CPU init: 1.060 s
+[uvm_dt] after CPU init / d_arr   dirty=131072 / 131072 pages (100.00%)
+# completed iteration 1: 0.773 s
+[uvm_dt] after kernel / d_arr     dirty=131072 / 131072 pages (100.00%)
+**** SKIPPING COMPARISON. EXITING. ****
+
+========================================================================
+BENCHMARK: vector_add
+========================================================================
+GPU vector addition (a+b=c) with managed memory.
+Tracked version reports dirty pages in a and b after CPU init and GPU kernel.
+Args: <size_in_M> (millions of floats, so e.g. 64 = 64*4 = 256 MB per vector)
+
+>> SIZE: 64M elements  (~256 MB per vector)
+
+--- vector_add (original) 64M ---
+CMD: ./vector_add.out 64
+Size of float: 4
+Will allocate 3 vectors of 256 MiB
+Vector addition completed successfully.
+vector_add.cu: array_init: 0.267 s, compute: 0.141 s, check: 0.347 s
+
+--- vector_add (tracked)  64M ---
+CMD: ./vector_add_track.out 64
+Size of float: 4
+Will allocate 3 vectors of 256 MiB
+[uvm_dt] after array_init / a     dirty=65536 / 65536 pages (100.00%)
+[uvm_dt] after array_init / b     dirty=65536 / 65536 pages (100.00%)
+[uvm_dt] after kernel / a         dirty=0 / 65536 pages (0.00%)
+[uvm_dt] after kernel / b         dirty=0 / 65536 pages (0.00%)
+Vector addition completed successfully.
+vector_add_track.cu: array_init: 1.075 s, compute: 0.194 s, check: 0.295 s
+
+>> SIZE: 128M elements  (~512 MB per vector)
+
+--- vector_add (original) 128M ---
+CMD: ./vector_add.out 128
+Size of float: 4
+Will allocate 3 vectors of 512 MiB
+Vector addition completed successfully.
+vector_add.cu: array_init: 0.616 s, compute: 0.322 s, check: 1.051 s
+
+--- vector_add (tracked)  128M ---
+CMD: ./vector_add_track.out 128
+Size of float: 4
+Will allocate 3 vectors of 512 MiB
+[uvm_dt] after array_init / a     dirty=131072 / 131072 pages (100.00%)
+[uvm_dt] after array_init / b     dirty=131072 / 131072 pages (100.00%)
+[uvm_dt] after kernel / a         dirty=0 / 131072 pages (0.00%)
+[uvm_dt] after kernel / b         dirty=0 / 131072 pages (0.00%)
+Vector addition completed successfully.
+vector_add_track.cu: array_init: 2.195 s, compute: 0.435 s, check: 0.845 s
+
+>> SIZE: 256M elements  (~1024 MB per vector)
+
+--- vector_add (original) 256M ---
+CMD: ./vector_add.out 256
+Size of float: 4
+Will allocate 3 vectors of 1024 MiB
+Vector addition completed successfully.
+vector_add.cu: array_init: 1.614 s, compute: 0.659 s, check: 2.054 s
+
+--- vector_add (tracked)  256M ---
+CMD: ./vector_add_track.out 256
+Size of float: 4
+Will allocate 3 vectors of 1024 MiB
+[uvm_dt] after array_init / a     dirty=262144 / 262144 pages (100.00%)
+[uvm_dt] after array_init / b     dirty=262144 / 262144 pages (100.00%)
+[uvm_dt] after kernel / a         dirty=0 / 262144 pages (0.00%)
+[uvm_dt] after kernel / b         dirty=0 / 262144 pages (0.00%)
+Vector addition completed successfully.
+vector_add_track.cu: array_init: 4.506 s, compute: 0.808 s, check: 2.241 s
+
+>> SIZE: 512M elements  (~2048 MB per vector)
+
+--- vector_add (original) 512M ---
+CMD: ./vector_add.out 512
+EXIT_CODE=137
+
+--- vector_add (tracked)  512M ---
+CMD: ./vector_add_track.out 512
+EXIT_CODE=137
+
+========================================================================
+BENCHMARK: vector_mul  (n x n matrix multiply)
+========================================================================
+GPU matrix multiplication with managed memory.
+Tracked version reports dirty pages in a, b, c after init and after kernel.
+NOTE: CPU verification is O(n^3) — avoid large n.
+
+>> n=128  (3 matrices x 0 MB each)
+
+--- vector_mul (original) n=128 ---
+CMD: ./vector_mul.out 128
+Size of float: 4
+Matrix multiplication completed successfully.
+
+--- vector_mul (tracked)  n=128 ---
+CMD: ./vector_mul_track.out 128
+Size of float: 4
+[uvm_dt] after init / a           dirty=16 / 16 pages (100.00%)
+[uvm_dt] after init / b           dirty=16 / 16 pages (100.00%)
+[uvm_dt] after init / c           dirty=0 / 16 pages (0.00%)
+[uvm_dt] after kernel / a         dirty=0 / 16 pages (0.00%)
+[uvm_dt] after kernel / b         dirty=0 / 16 pages (0.00%)
+[uvm_dt] after kernel / c         dirty=16 / 16 pages (100.00%)
+Matrix multiplication completed successfully.
+
+>> n=256  (3 matrices x 0 MB each)
+
+--- vector_mul (original) n=256 ---
+CMD: ./vector_mul.out 256
+Size of float: 4
+Error: value mismatch at row 1, col 117
+EXIT_CODE=255
+
+--- vector_mul (tracked)  n=256 ---
+CMD: ./vector_mul_track.out 256
+Size of float: 4
+[uvm_dt] after init / a           dirty=64 / 64 pages (100.00%)
+[uvm_dt] after init / b           dirty=64 / 64 pages (100.00%)
+[uvm_dt] after init / c           dirty=0 / 64 pages (0.00%)
+[uvm_dt] after kernel / a         dirty=0 / 64 pages (0.00%)
+[uvm_dt] after kernel / b         dirty=0 / 64 pages (0.00%)
+[uvm_dt] after kernel / c         dirty=64 / 64 pages (100.00%)
+Error: value mismatch at row 1, col 117
+EXIT_CODE=255
+
+>> n=512  (3 matrices x 1 MB each)
+
+--- vector_mul (original) n=512 ---
+CMD: ./vector_mul.out 512
+Size of float: 4
+Error: value mismatch at row 0, col 1
+EXIT_CODE=255
+
+--- vector_mul (tracked)  n=512 ---
+CMD: ./vector_mul_track.out 512
+Size of float: 4
+[uvm_dt] after init / a           dirty=256 / 256 pages (100.00%)
+[uvm_dt] after init / b           dirty=256 / 256 pages (100.00%)
+[uvm_dt] after init / c           dirty=0 / 256 pages (0.00%)
+[uvm_dt] after kernel / a         dirty=0 / 256 pages (0.00%)
+[uvm_dt] after kernel / b         dirty=0 / 256 pages (0.00%)
+[uvm_dt] after kernel / c         dirty=256 / 256 pages (100.00%)
+Error: value mismatch at row 0, col 1
+EXIT_CODE=255
+
+========================================================================
+TIMING SUMMARY (grep)
+========================================================================
+
+Extracted timing lines from results:
+
+
+Benchmark comparison finished: Sunday 26 April 2026 01:40:05 PM IST
+Full results: /home/cs614/data/NVIDIA-Linux-x86_64-575.51.03/kernel/nvidia-uvm/cuda-oversubscribed-benchmarks-main/synthetic_benchmarks/perf_results_20260426_133817.txt

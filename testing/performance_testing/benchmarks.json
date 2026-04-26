@@ -1,0 +1,92 @@
+[
+  {
+    "name": "vector_add",
+    "suite": "synthetic",
+    "instrumented_file": "vector_add_track.cu",
+    "baseline_file": "vector_add.cu",
+    "default_args": ["64"],
+    "small_args": ["1"],
+    "notes": "Argument is vector length in Mi elements."
+  },
+  {
+    "name": "vector_mul",
+    "suite": "synthetic",
+    "instrumented_file": "vector_mul_track.cu",
+    "baseline_file": "vector_mul.cu",
+    "default_args": ["1024"],
+    "small_args": ["128"],
+    "notes": "Argument is matrix dimension n for n x n multiplication."
+  },
+  {
+    "name": "cpu_init",
+    "suite": "synthetic",
+    "instrumented_file": "cpu_init_track.cu",
+    "baseline_file": "cpu_init.cu",
+    "default_args": ["-mb", "1024", "-stride-4k"],
+    "small_args": ["-mb", "16", "-stride-4k"],
+    "notes": "Uses benchmark-native flags; positional numeric arguments are rejected by this benchmark."
+  },
+  {
+    "name": "int_set_uvm",
+    "suite": "synthetic",
+    "instrumented_file": "int_set_uvm_track.cu",
+    "baseline_file": "int_set_uvm.cu",
+    "default_args": ["-mb", "1024", "-stride-4k", "-iter", "3"],
+    "small_args": ["-mb", "16", "-stride-4k", "-iter", "1"],
+    "notes": "Uses benchmark-native flags."
+  },
+  {
+    "name": "2DConvolution",
+    "suite": "polybench",
+    "instrumented_file": "2DConvolution_track.cu",
+    "baseline_file": "2DConvolution.cu",
+    "default_args": ["268435456"],
+    "small_args": ["1048576"],
+    "notes": "First positional argument is target bytes."
+  },
+  {
+    "name": "mvt",
+    "suite": "polybench",
+    "instrumented_file": "mvt_track.cu",
+    "baseline_file": "mvt.cu",
+    "default_args": ["268435456"],
+    "small_args": ["1048576"],
+    "notes": "First positional argument is target bytes."
+  },
+  {
+    "name": "2mm",
+    "suite": "polybench",
+    "instrumented_file": "2mm_track.cu",
+    "baseline_file": "2mm.cu",
+    "default_args": ["268435456"],
+    "small_args": ["1048576"],
+    "notes": "First positional argument is target bytes."
+  },
+  {
+    "name": "gemm",
+    "suite": "polybench",
+    "instrumented_file": "gemm_track.cu",
+    "baseline_file": "gemm.cu",
+    "default_args": ["268435456"],
+    "small_args": ["1048576"],
+    "notes": "First positional argument is target bytes."
+  },
+  {
+    "name": "bicg",
+    "suite": "polybench",
+    "instrumented_file": "bicg_track.cu",
+    "baseline_file": "bicg.cu",
+    "default_args": ["268435456"],
+    "small_args": ["1048576"],
+    "notes": "The current repo's bicg.cu is already instrumented; baseline is recovered from history."
+  },
+  {
+    "name": "atax",
+    "suite": "polybench",
+    "instrumented_file": "atax_track.cu",
+    "baseline_file": "atax.cu",
+    "default_args": ["268435456"],
+    "small_args": ["1048576"],
+    "notes": "The current repo's atax.cu is already instrumented; baseline is recovered from history."
+  }
+]
