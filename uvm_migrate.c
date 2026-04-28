@@ -232,6 +232,7 @@ NV_STATUS uvm_va_block_migrate_locked(uvm_va_block_t *va_block,
 {
     uvm_va_space_t *va_space = uvm_va_block_get_va_space(va_block);
     uvm_va_block_context_t *va_block_context = service_context->block_context;
+    printk(KERN_INFO "[CS614 Pathway] SUCCESS: Data migration triggered in uvm_va_block_migrate_locked!\n");
     NV_STATUS status, tracker_status = NV_OK;
 
     uvm_assert_mutex_locked(&va_block->lock);
@@ -276,40 +277,6 @@ NV_STATUS uvm_va_block_migrate_locked(uvm_va_block_t *va_block,
         // block_migrate_add_mappings will acquire the work from the above
         // make_resident call and update the VA block tracker.
         status = block_migrate_add_mappings(va_block, va_block_retry, va_block_context, region, dest_id);
-
-#ifdef DIRTY_TRACKING
-        // block_migrate_map_unmapped_pages() grants READ_WRITE_ATOMIC to freshly
-        // migrated pages unconditionally. That bypasses dirty tracking: a
-        // subsequent write to dest_id won't fault and won't be recorded.
-        //
-        // Fix: after all mappings are in place, revoke write permissions for
-        // every page that currently has dirty tracking enabled, so that the
-        // first write after migration still generates a fault.
-        if (status == NV_OK &&
-            uvm_dirty_tracking_is_enabled_in_range(&va_block->dirty_tracking,
-                                                   region.first, region.outer)) {
-            uvm_page_mask_t *tracked = &va_block_context->caller_page_mask;
-            uvm_tracker_t *revoke_tracker = UVM_ID_IS_CPU(dest_id) ?
-                                            NULL : &va_block->tracker;
-            uvm_page_index_t page_index;
-            uvm_dirty_tracking_get_enabled_mask_in_range(&va_block->dirty_tracking,
-                                                         region.first, region.outer,
-                                                         tracked);
-            for (page_index = region.first; page_index < region.outer; ++page_index) {
-                if (uvm_dirty_tracking_is_dirty(&va_block->dirty_tracking, page_index))
-                    __clear_bit(page_index, tracked->bitmap);
-            }
-            status = uvm_va_block_revoke_prot(va_block, va_block_context, dest_id,
-                                              region, tracked,
-                                              UVM_PROT_READ_WRITE_ATOMIC,
-                                              revoke_tracker);
-            if (status == NV_OK)
-                status = uvm_va_block_revoke_prot(va_block, va_block_context,
-                                                  dest_id, region, tracked,
-                                                  UVM_PROT_READ_WRITE,
-                                                  revoke_tracker);
-        }
-#endif
     }
 
     if (out_tracker)

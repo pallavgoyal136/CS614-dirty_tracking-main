@@ -19,10 +19,11 @@
     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
     DEALINGS IN THE SOFTWARE.
 *******************************************************************************/
+
 #ifndef _UVM_IOCTL_H
 #define _UVM_IOCTL_H
 
-#include "uvm_common.h"
+#include "uvm_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -1136,142 +1137,6 @@ typedef struct
     NvU32     is8Supported; // OUT
     NV_STATUS rmStatus;     // OUT
 } UVM_IS_8_SUPPORTED_PARAMS;
-
-
-
-
-#ifdef DIRTY_TRACKING 
-/*
- * UVM_ENABLE_DIRTY_TRACKING
- *
- * Enables fault-induced dirty page tracking for the specified VA range.
- * All existing write permissions (CPU and GPU) are revoked, forcing
- * subsequent writes to fault through uvm_va_block_map() where they
- * are recorded in a per-block dirty bitmap.
- *
- * The range [base, base + length) must be page-aligned and must fall
- * within an existing UVM managed allocation (cudaMallocManaged).
- *
- * Calling this on an already-tracked range resets the tracking
- * (equivalent to disable + enable).
- *
- * Error codes:
- *   NV_OK                   - Tracking enabled successfully
- *   NV_ERR_INVALID_ADDRESS  - Range not covered by a UVM managed allocation
- *   NV_ERR_INVALID_ARGUMENT - base or length not page-aligned
- *   NV_ERR_NO_MEMORY        - Failed to allocate dirty bitmaps
- */
-typedef struct
-{
-    NvU64     base       NV_ALIGN_BYTES(8); // IN: page-aligned start VA
-    NvU64     length     NV_ALIGN_BYTES(8); // IN: page-aligned byte length
-    NV_STATUS rmStatus;                      // OUT: result status
-} UVM_ENABLE_DIRTY_TRACKING_PARAMS;
-
-/*
- * UVM_DISABLE_DIRTY_TRACKING
- *
- * Disables dirty tracking for the specified VA range. The dirty bitmaps
- * are freed. Page permissions are NOT restored — the next access will
- * fault and get the appropriate mapping naturally.
- *
- * Safe to call on a range that is not being tracked (no-op).
- *
- * Error codes:
- *   NV_OK                   - Tracking disabled successfully
- *   NV_ERR_INVALID_ADDRESS  - Range not covered by a UVM managed allocation
- *   NV_ERR_INVALID_ARGUMENT - base or length not page-aligned
- */
-typedef struct
-{
-    NvU64     base       NV_ALIGN_BYTES(8); // IN: page-aligned start VA
-    NvU64     length     NV_ALIGN_BYTES(8); // IN: page-aligned byte length
-    NV_STATUS rmStatus;                      // OUT: result status
-} UVM_DISABLE_DIRTY_TRACKING_PARAMS;
-
-/*
- * UVM_QUERY_DIRTY_TRACKING
- *
- * Queries the dirty page bitmap for the specified VA range. This is a
- * non-destructive read — dirty bits are preserved after the query.
- *
- * The bitmap is written to the userspace buffer pointed to by
- * dirty_bitmap. Each bit corresponds to one PAGE_SIZE page:
- *   bit 0 = page at base
- *   bit 1 = page at base + PAGE_SIZE
- *   ...
- *   bit N = page at base + N * PAGE_SIZE
- *
- * A set bit means the page was written (by CPU or GPU) since tracking
- * was enabled or last reset.
- *
- * The required buffer size is: ceil(length / PAGE_SIZE / 8) bytes
- *
- * Error codes:
- *   NV_OK                    - Query successful
- *   NV_ERR_INVALID_ADDRESS   - Range not covered by a UVM managed allocation
- *   NV_ERR_INVALID_ARGUMENT  - base/length not page-aligned, or buffer too small
- *   NV_ERR_INVALID_STATE     - Dirty tracking not enabled for this range
- */
-typedef struct
-{
-    NvU64     base          NV_ALIGN_BYTES(8); // IN:  page-aligned start VA
-    NvU64     length        NV_ALIGN_BYTES(8); // IN:  page-aligned byte length
-    NvU64     dirty_bitmap  NV_ALIGN_BYTES(8); // IN:  ptr to userspace bitmap buffer
-    NvU64     bitmap_size   NV_ALIGN_BYTES(8); // IN:  size of buffer in bytes
-    NvU64     num_dirty     NV_ALIGN_BYTES(8); // OUT: number of dirty pages
-    NV_STATUS rmStatus;                         // OUT: result status
-} UVM_QUERY_DIRTY_TRACKING_PARAMS;
-
-/*
- * UVM_RESET_DIRTY_TRACKING
- *
- * Resets dirty tracking for the specified VA range, starting a new epoch.
- * Clears all dirty bits to zero and re-revokes all write permissions
- * (CPU and GPU), forcing future writes to fault again.
- *
- * Typical workflow:
- *   1. ENABLE  (start tracking)
- *   2. ... workload runs, pages get dirtied ...
- *   3. QUERY   (read which pages were modified)
- *   4. RESET   (start new epoch)
- *   5. ... more work ...
- *   6. QUERY   (read new modifications)
- *   7. DISABLE (stop tracking)
- *
- * Error codes:
- *   NV_OK                   - Reset successful
- *   NV_ERR_INVALID_ADDRESS  - Range not covered by a UVM managed allocation
- *   NV_ERR_INVALID_ARGUMENT - base or length not page-aligned
- *   NV_ERR_INVALID_STATE    - Dirty tracking not enabled for this range
- */
-typedef struct
-{
-    NvU64     base       NV_ALIGN_BYTES(8); // IN: page-aligned start VA
-    NvU64     length     NV_ALIGN_BYTES(8); // IN: page-aligned byte length
-    NV_STATUS rmStatus;                      // OUT: result status
-} UVM_RESET_DIRTY_TRACKING_PARAMS;
-
-
-/* =========================================================================
-   STEP 2: Add these ioctl command number macros to uvm_ioctl.h
-   
-   Find the last UVM_IOCTL_BASE(N) in the file and use N+1, N+2, etc.
-   For example, if the last existing one is:
-       #define UVM_ALLOC_SEMAPHORE_POOL    UVM_IOCTL_BASE(43)
-   Then use:
-   ========================================================================= */
-
-// Next available after UVM_CLEAR_ALL_ACCESS_COUNTERS (79)
-// Note: 2047 is reserved for UVM_IS_8_SUPPORTED, don't conflict
-#define UVM_ENABLE_DIRTY_TRACKING      UVM_IOCTL_BASE(80)
-#define UVM_DISABLE_DIRTY_TRACKING     UVM_IOCTL_BASE(81)
-#define UVM_QUERY_DIRTY_TRACKING       UVM_IOCTL_BASE(82)
-#define UVM_RESET_DIRTY_TRACKING       UVM_IOCTL_BASE(83)
-
-#endif // DIRTY_TRACKING
-
-
 
 #ifdef __cplusplus
 }

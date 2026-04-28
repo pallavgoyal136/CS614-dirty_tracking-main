@@ -42,11 +42,6 @@
 #include "uvm_types.h"
 #include "uvm_linux.h"
 
-// Set to 0 to compile out the dirty-tracking code paths.
-#ifndef DIRTY_TRACKING
-#define DIRTY_TRACKING 1
-#endif
-
 enum {
     NVIDIA_UVM_PRIMARY_MINOR_NUMBER = 0,
     NVIDIA_UVM_TOOLS_MINOR_NUMBER   = 1,

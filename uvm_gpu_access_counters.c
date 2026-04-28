@@ -1062,6 +1062,7 @@ static NV_STATUS service_va_block_locked(uvm_processor_id_t processor,
                                          uvm_service_block_context_t *service_context,
                                          uvm_page_mask_t *accessed_pages)
 {
+    printk(KERN_INFO "[CS614]service_va_block_locked is called\n");
     NV_STATUS status = NV_OK;
     uvm_va_space_t *va_space = uvm_va_block_get_va_space(va_block);
     uvm_range_group_range_iter_t iter;

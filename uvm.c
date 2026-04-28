@@ -42,91 +42,6 @@
 
 #define NVIDIA_UVM_DEVICE_NAME          "nvidia-uvm"
 
-
-#ifdef DIRTY_TRACKING
-#include "uvm_dirty_track.h"
-
-static NV_STATUS dirty_tracking_validate_range(NvU64 base, NvU64 length)
-{
-    if (length == 0)
-        return NV_ERR_INVALID_ARGUMENT;
-
-    if (!IS_ALIGNED(base, PAGE_SIZE) || !IS_ALIGNED(length, PAGE_SIZE))
-        return NV_ERR_INVALID_ARGUMENT;
-
-    if (base + length < base)
-        return NV_ERR_INVALID_ARGUMENT;
-
-    return NV_OK;
-}
-
-static NV_STATUS uvm_api_enable_dirty_tracking(UVM_ENABLE_DIRTY_TRACKING_PARAMS *params,
-                                               struct file *filp)
-{
-    uvm_va_space_t *va_space = uvm_va_space_get(filp);
-    NV_STATUS status = dirty_tracking_validate_range(params->base, params->length);
-
-    if (status != NV_OK)
-        return status;
-
-    return uvm_va_space_enable_dirty_tracking(va_space, params->base, params->length);
-}
-
-static NV_STATUS uvm_api_disable_dirty_tracking(UVM_DISABLE_DIRTY_TRACKING_PARAMS *params,
-                                                struct file *filp)
-{
-    uvm_va_space_t *va_space = uvm_va_space_get(filp);
-    NV_STATUS status = dirty_tracking_validate_range(params->base, params->length);
-
-    if (status != NV_OK)
-        return status;
-
-    return uvm_va_space_disable_dirty_tracking(va_space, params->base, params->length);
-}
-
-
-static NV_STATUS uvm_api_query_dirty_tracking(UVM_QUERY_DIRTY_TRACKING_PARAMS *params,
-                                              struct file *filp)
-{
-    uvm_va_space_t *va_space = uvm_va_space_get(filp);
-    NvU64 num_pages;
-    NvU64 required_bitmap_size;
-    NV_STATUS status = dirty_tracking_validate_range(params->base, params->length);
-
-    if (status != NV_OK)
-        return status;
-
-    if (params->dirty_bitmap == 0)
-        return NV_ERR_INVALID_ARGUMENT;
-
-    num_pages = params->length / PAGE_SIZE;
-    required_bitmap_size = DIV_ROUND_UP(num_pages, 8);
-
-    if (params->bitmap_size < required_bitmap_size)
-        return NV_ERR_INVALID_ARGUMENT;
-
-    return uvm_va_space_query_dirty_tracking(va_space,
-                                             params->base,
-                                             params->length,
-                                             (void __user *)params->dirty_bitmap,
-                                             params->bitmap_size,
-                                             &params->num_dirty);
-}
-
-
-static NV_STATUS uvm_api_reset_dirty_tracking(UVM_RESET_DIRTY_TRACKING_PARAMS *params,
-                                              struct file *filp)
-{
-    uvm_va_space_t *va_space = uvm_va_space_get(filp);
-    NV_STATUS status = dirty_tracking_validate_range(params->base, params->length);
-
-    if (status != NV_OK)
-        return status;
-
-    return uvm_va_space_reset_dirty_tracking(va_space, params->base, params->length);
-}
-#endif
-
 static dev_t g_uvm_base_dev;
 static struct cdev g_uvm_cdev;
 static const struct file_operations uvm_fops;
@@ -1153,14 +1068,6 @@ static long uvm_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
         UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_TOOLS_GET_PROCESSOR_UUID_TABLE_V2,uvm_api_tools_get_processor_uuid_table_v2);
         UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_ALLOC_DEVICE_P2P,               uvm_api_alloc_device_p2p);
         UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_CLEAR_ALL_ACCESS_COUNTERS,      uvm_api_clear_all_access_counters);
-
-#ifdef DIRTY_TRACKING
-        UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_ENABLE_DIRTY_TRACKING,  uvm_api_enable_dirty_tracking);
-        UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_DISABLE_DIRTY_TRACKING, uvm_api_disable_dirty_tracking);
-        UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_QUERY_DIRTY_TRACKING,   uvm_api_query_dirty_tracking);
-        UVM_ROUTE_CMD_STACK_INIT_CHECK(UVM_RESET_DIRTY_TRACKING,   uvm_api_reset_dirty_tracking);
-
-#endif
     }
 
     // Try the test ioctls if none of the above matched
@@ -1294,7 +1201,6 @@ static int uvm_init(void)
 
     ret = uvm_chardev_create();
     if (ret != 0) {
-
         UVM_ERR_PRINT("uvm_chardev_create failed: %d\n", ret);
         goto error;
     }

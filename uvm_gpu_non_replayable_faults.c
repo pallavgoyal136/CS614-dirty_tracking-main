@@ -348,6 +348,7 @@ static NV_STATUS service_managed_fault_in_block_locked(uvm_va_block_t *va_block,
                                                        uvm_service_block_context_t *service_context,
                                                        const bool hmm_migratable)
 {
+    printk(KERN_INFO "[CS614]service_managed_fault_in_block_locked is called\n");
     uvm_gpu_t *gpu = fault_entry->gpu;
     NV_STATUS status = NV_OK;
     uvm_page_index_t page_index;

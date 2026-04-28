@@ -44,9 +44,6 @@
 #include <linux/mmu_notifier.h>
 #include <linux/wait.h>
 #include <linux/nodemask.h>
-#ifdef DIRTY_TRACKING
-#include "uvm_dirty_track.h"
-#endif
 
 // VA blocks are the leaf nodes in the uvm_va_space tree for managed allocations
 // (VA ranges of type uvm_va_range_managed_t):
@@ -330,9 +327,7 @@ struct uvm_va_block_struct
     // A cleared bit means the corresponding processor has no virtual mappings
     // within this block (all pte_bits entries are 0).
     uvm_processor_mask_t mapped;
-    #ifdef DIRTY_TRACKING
-        uvm_dirty_tracking_state_t dirty_tracking;
-    #endif
+
     // Per-processor evicted bit vector, used for fast lookup of which GPUs
     // have evicted pages in this block.
     //
@@ -2315,16 +2310,4 @@ NV_STATUS uvm_va_block_populate_page_cpu(uvm_va_block_t *va_block,
     __status;                                                       \
 })
 
-
-
-
 #endif // __UVM_VA_BLOCK_H__
-
-#ifdef DIRTY_TRACKING
-NV_STATUS uvm_va_block_enable_dirty_tracking(uvm_va_block_t *block,
-                                             uvm_va_block_context_t *block_context,
-                                             uvm_va_block_region_t region);
-void uvm_va_block_disable_dirty_tracking(uvm_va_block_t *block,
-                                         uvm_va_block_region_t region);
-#endif
-

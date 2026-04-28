@@ -1302,6 +1302,8 @@ static uvm_fault_access_type_t check_fault_access_permissions(uvm_gpu_t *gpu,
     uvm_fault_cancel_va_mode_t cancel_va_mode;
     uvm_fault_access_type_t ret = UVM_FAULT_ACCESS_TYPE_COUNT;
     uvm_va_block_context_t *va_block_context = service_block_context->block_context;
+    printk(KERN_INFO "[cs614] at fn check_fault_access_permissions inserted by pallav\n");
+   dump_stack(); 
     perm_status = uvm_va_block_check_logical_permissions(va_block,
                                                          va_block_context,
                                                          gpu->id,
@@ -1379,6 +1381,7 @@ static NV_STATUS service_fault_batch_block_locked(uvm_gpu_t *gpu,
                                                   const bool hmm_migratable,
                                                   NvU32 *block_faults)
 {
+    printk(KERN_INFO "[CS614]:service_fault_batch_block_locked is called\n");	
     NV_STATUS status = NV_OK;
     NvU32 i;
     uvm_page_index_t first_page_index;
@@ -1609,9 +1612,12 @@ static NV_STATUS service_fault_batch_block(uvm_gpu_t *gpu,
                                            const bool hmm_migratable,
                                            NvU32 *block_faults)
 {
+    printk(KERN_INFO "service_fault_batch_block is called\n");
     NV_STATUS status;
     uvm_va_block_retry_t va_block_retry;
     NV_STATUS tracker_status;
+    printk(KERN_INFO "[CS614 Pathway] GPU Hardware Fault Detected! Dumping worker stack:\n");
+    dump_stack();
     uvm_replayable_fault_buffer_t *replayable_faults = &gpu->parent->fault_buffer.replayable;
     uvm_service_block_context_t *fault_block_context = &replayable_faults->block_service_context;
 
@@ -2233,6 +2239,7 @@ static NV_STATUS service_fault_batch(uvm_parent_gpu_t *parent_gpu,
                                      fault_service_mode_t service_mode,
                                      uvm_fault_service_batch_context_t *batch_context)
 {
+    printk(KERN_INFO "service_fault_batch is called\n");
     NV_STATUS status = NV_OK;
     NvU32 i;
     uvm_va_space_t *va_space = NULL;
@@ -2905,6 +2912,7 @@ static void enable_disable_prefetch_faults(uvm_parent_gpu_t *parent_gpu,
 
 void uvm_parent_gpu_service_replayable_faults(uvm_parent_gpu_t *parent_gpu)
 {
+    printk(KERN_INFO "uvm_parent_gpu_service_replayable_faults called\n");
     NvU32 num_replays = 0;
     NvU32 num_batches = 0;
     NvU32 num_throttled = 0;

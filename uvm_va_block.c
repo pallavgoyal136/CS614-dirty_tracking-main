@@ -43,6 +43,7 @@
 #include "uvm_test_ioctl.h"
 #include "uvm_va_policy.h"
 #include "uvm_conf_computing.h"
+
 typedef enum
 {
     BLOCK_PTE_OP_MAP,
@@ -95,114 +96,7 @@ static bool block_check_chunks(uvm_va_block_t *va_block);
 static size_t block_gpu_chunk_index(uvm_va_block_t *block,
                                     uvm_gpu_t *gpu,
                                     uvm_page_index_t page_index,
-				    uvm_chunk_size_t *out_chunk_size);
-
-#ifdef DIRTY_TRACKING
-NV_STATUS uvm_va_block_enable_dirty_tracking(uvm_va_block_t *block,
-                                             uvm_va_block_context_t *block_context,
-                                             uvm_va_block_region_t region)
-{
-    NV_STATUS status;
-    uvm_va_block_region_t block_region = region;
-    uvm_processor_id_t proc_id;
-    NvU32 num_pages;
-
-    uvm_assert_mutex_locked(&block->lock);
-
-    num_pages = uvm_va_block_size(block) / PAGE_SIZE;
-
-    if (block->dirty_tracking.bitmap == NULL) {
-        status = uvm_dirty_tracking_init(&block->dirty_tracking, num_pages);
-        if (status != NV_OK)
-            return status;
-    }
-
-    status = uvm_dirty_tracking_enable_range(&block->dirty_tracking,
-                                             block_region.first,
-                                             block_region.outer);
-    if (status != NV_OK)
-        return status;
-
-    status = uvm_va_block_revoke_prot(block,
-                                      block_context,
-                                      UVM_ID_CPU,
-                                      block_region,
-                                      NULL,
-                                      UVM_PROT_READ_WRITE_ATOMIC,
-                                      NULL);
-    if (status != NV_OK)
-        goto error;
-
-    status = uvm_va_block_revoke_prot(block,
-                                      block_context,
-                                      UVM_ID_CPU,
-                                      block_region,
-                                      NULL,
-                                      UVM_PROT_READ_WRITE,
-                                      NULL);
-    if (status != NV_OK)
-        goto error;
-
-    for_each_id_in_mask(proc_id, &block->mapped) {
-        if (UVM_ID_IS_CPU(proc_id))
-            continue;
-
-        status = uvm_va_block_revoke_prot(block,
-                                          block_context,
-                                          proc_id,
-                                          block_region,
-                                          NULL,
-                                          UVM_PROT_READ_WRITE_ATOMIC,
-                                          &block->tracker);
-        if (status != NV_OK)
-            goto error;
-
-        status = uvm_va_block_revoke_prot(block,
-                                          block_context,
-                                          proc_id,
-                                          block_region,
-                                          NULL,
-                                          UVM_PROT_READ_WRITE,
-                                          &block->tracker);
-  
-	if (status != NV_OK)
-            goto error;
-    }
-
-    return NV_OK;
-
-error:
-    uvm_dirty_tracking_disable_range(&block->dirty_tracking,
-                                     block_region.first,
-                                     block_region.outer);
-    return status;
-}
-
-
-
-
-
-#else
-NV_STATUS uvm_va_block_enable_dirty_tracking(uvm_va_block_t *block,
-                                             uvm_va_block_context_t *block_context,
-                                             uvm_va_block_region_t region)
-{
-    return NV_ERR_NOT_SUPPORTED;
-}
-
-#endif
-
-#ifdef DIRTY_TRACKING
-void uvm_va_block_disable_dirty_tracking(uvm_va_block_t *block,
-                                         uvm_va_block_region_t region)
-{
-    uvm_assert_mutex_locked(&block->lock);
-
-    uvm_dirty_tracking_disable_range(&block->dirty_tracking,
-                                     region.first,
-                                     region.outer);
-}
-#endif
+                                    uvm_chunk_size_t *out_chunk_size);
 
 uvm_va_space_t *uvm_va_block_get_va_space_maybe_dead(uvm_va_block_t *va_block)
 {
@@ -8700,6 +8594,24 @@ NV_STATUS uvm_va_block_map(uvm_va_block_t *va_block,
                            UvmEventMapRemoteCause cause,
                            uvm_tracker_t *out_tracker)
 {
+/*	// [CS614_change] If the driver tries to grant Write access, downgrade it!
+	static int wp_fault_counter = 0;
+
+	if (new_prot == UVM_PROT_READ_WRITE || new_prot == UVM_PROT_READ_WRITE_ATOMIC) {
+		if (wp_fault_counter == 0) {
+			printk(KERN_INFO "[CS614 Tracker] First touch! Downgrading to Read-Only to arm trap.\n");
+			new_prot = UVM_PROT_READ_ONLY;
+			wp_fault_counter++;
+		} else {
+			printk(KERN_INFO "[CS614 Tracker] Write Fault Caught! Page is now DIRTY. Granting RW.\n");
+			// We leave new_prot as RW to break the infinite loop!
+
+			// Reset counter for the next run
+			wp_fault_counter = 0; 
+		}
+	}
+	// [CS614_change] ends
+*/
     uvm_va_space_t *va_space = uvm_va_block_get_va_space(va_block);
     uvm_gpu_t *gpu = NULL;
     uvm_processor_mask_t *allowed_destinations;
@@ -8709,6 +8621,8 @@ NV_STATUS uvm_va_block_map(uvm_va_block_t *va_block,
     NV_STATUS status = NV_OK;
     const uvm_va_policy_t *policy = uvm_va_policy_get_region(va_block, region);
     nodemask_t *allowed_nid_destinations;
+    printk(KERN_INFO "[CS614 Pathway] Mapping memory! Dumping the call stack:\n");
+    dump_stack();
     va_block_context->mapping.cause = cause;
 
     UVM_ASSERT(new_prot != UVM_PROT_NONE);
@@ -9774,11 +9688,6 @@ static void block_kill(uvm_va_block_t *block)
 #if UVM_IS_CONFIG_HMM()
     block->hmm.va_space = NULL;
 #endif
-
-#ifdef DIRTY_TRACKING
-    uvm_dirty_tracking_destroy(&block->dirty_tracking);
-#endif
-
 }
 
 // Called when the block's ref count drops to 0
@@ -11145,11 +11054,6 @@ static uvm_prot_t compute_new_permission(uvm_va_block_t *va_block,
     logical_prot = compute_logical_prot(va_block, hmm_vma, page_index);
 
     UVM_ASSERT(logical_prot >= new_prot);
-#ifdef DIRTY_TRACKING
-    // Keep tracked pages fault-driven by skipping read-to-write promotion.
-    if (uvm_dirty_tracking_is_enabled_page(&va_block->dirty_tracking, page_index))
-        return new_prot;
-#endif
 
     if ((logical_prot > UVM_PROT_READ_ONLY) &&
         (new_prot == UVM_PROT_READ_ONLY) &&
@@ -11446,18 +11350,6 @@ uvm_prot_t uvm_va_block_page_compute_highest_permission(uvm_va_block_t *va_block
 
     if (uvm_processor_mask_test(block_get_uvm_lite_gpus(va_block), processor_id))
         return UVM_PROT_READ_WRITE_ATOMIC;
-
-#ifdef DIRTY_TRACKING
-    // If dirty tracking is enabled for this page, ALL non-fault mapping paths
-    // (prefetch, add_mappings_after_migration, etc.) must install READ_ONLY
-    // PTEs. This preserves the write-protection invariant so that the first
-    // write after a migration still generates a fault and is recorded.
-    // The fault path (uvm_va_block_service_locked -> compute_new_permission)
-    // has its own guard and correctly upgrades to WRITE on a write fault.
-    if (uvm_dirty_tracking_is_enabled_page(&va_block->dirty_tracking, page_index) &&
-    !uvm_dirty_tracking_is_dirty(&va_block->dirty_tracking, page_index))
-    return UVM_PROT_READ_ONLY;
-#endif
 
     uvm_va_block_page_resident_processors(va_block, page_index, resident_processors);
     resident_processors_count = uvm_processor_mask_get_count(resident_processors);
@@ -12013,6 +11905,7 @@ NV_STATUS uvm_va_block_service_copy(uvm_processor_id_t processor_id,
                                     uvm_va_block_retry_t *block_retry,
                                     uvm_service_block_context_t *service_context)
 {
+    printk(KERN_INFO "[CS614] uvm_va_block_service_copy is called\n");
     uvm_va_space_t *va_space = uvm_va_block_get_va_space(va_block);
     uvm_processor_mask_t *all_involved_processors =
         &service_context->block_context->make_resident.all_involved_processors;
@@ -12436,6 +12329,7 @@ NV_STATUS uvm_va_block_service_locked(uvm_processor_id_t processor_id,
                                       uvm_va_block_retry_t *block_retry,
                                       uvm_service_block_context_t *service_context)
 {
+    printk(KERN_INFO "[CS614]uvm_va_block_service_locked is called\n");
     uvm_va_space_t *va_space = uvm_va_block_get_va_space(va_block);
     uvm_processor_id_t new_residency;
     NV_STATUS status = NV_OK;
@@ -12481,20 +12375,6 @@ NV_STATUS uvm_va_block_service_locked(uvm_processor_id_t processor_id,
         if (status != NV_OK)
             break;
     }
-    #ifdef DIRTY_TRACKING
-    // Mark pages dirtied by the current serviced fault batch.
-    if (status == NV_OK &&
-        uvm_dirty_tracking_is_enabled_in_range(&va_block->dirty_tracking,
-                                               service_context->region.first,
-                                               service_context->region.outer)) {
-        uvm_page_index_t page_index;
-        for_each_va_block_page_in_region(page_index, service_context->region) {
-            if (service_context->access_type[page_index] > UVM_FAULT_ACCESS_TYPE_READ) {
-                uvm_dirty_tracking_mark(&va_block->dirty_tracking, page_index);
-            }
-        }
-    }
-#endif
 
     return status;
 }

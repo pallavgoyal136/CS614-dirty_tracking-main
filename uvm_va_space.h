@@ -897,10 +897,3 @@ static bool uvm_va_space_has_integrated_gpu(uvm_va_space_t *va_space)
 }
 
 #endif // __UVM_VA_SPACE_H__
-
-#ifdef DIRTY_TRACKING 
-NV_STATUS uvm_va_space_enable_dirty_tracking(uvm_va_space_t *va_space, NvU64 base, NvU64 length);
-NV_STATUS uvm_va_space_disable_dirty_tracking(uvm_va_space_t *va_space, NvU64 base, NvU64 length);
-NV_STATUS uvm_va_space_reset_dirty_tracking(uvm_va_space_t *va_space,NvU64 base,NvU64 length);
-NV_STATUS uvm_va_space_query_dirty_tracking(uvm_va_space_t *va_space, NvU64 base,NvU64 length,void __user *user_bitmap,NvU64 bitmap_size,NvU64 *out_num_dirty);
-#endif
